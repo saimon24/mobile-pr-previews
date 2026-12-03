@@ -8,16 +8,20 @@ Uses Expo, GitHub Actions and [Codemagic Patch](https://patch.codemagic.io/docs/
 - A Mac with Xcode, and a GitHub repo. iOS only for now.
 
 ## Set up
-1. Create a **separate team** for this on your Patch server. Tokens cover a whole team, so keep other apps out of it.
+1. Create a **separate team** for this on your Patch server. Tokens cover a whole team, so keep other apps out of it. The dashboard can't create one yet. Make a temporary token there (API tokens), then run:
+   `curl -X POST <server>/v1/teams -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"name":"pr-previews-example"}'`
+   Delete the temporary token afterwards.
 2. Create the app: `npx @codemagic/patch-cli@0.12.0 app create --name PreviewsExample-iOS --platform ios --team <team> --server-url <server>`
 3. Fill in `previews.json`. Use the app's **Production** deployment key.
 4. Make a CI token and save it as the GitHub secret `CODEMAGIC_PATCH_TOKEN`:
-   `npx @codemagic/patch-cli@0.12.0 member provision --email ci@example.com --role developer --team <team> --server-url <server>`
+   `npx @codemagic/patch-cli@0.12.0 member provision --email ci@example.com --role admin --team <team> --server-url <server>`
 5. Build the app in **Release** mode and put it on your phone: `npm ci && npx expo run:ios --configuration Release --device`
 6. Run `scripts/after-new-build.sh` once, and again after every new app version.
 7. Open a pull request and scan the QR code.
 
 After every new build, re-run the preview job of each open pull request.
+
+The CI token needs the admin role: the developer role may not create a deployment for each PR.
 
 ## Limits
 - Native changes (a new native package, new permissions) need a new build.
