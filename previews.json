@@ -1,6 +1,7 @@
 {
   "server": "https://updates.example.com",
   "downloads": "https://storage.example.com/codemagic-patch",
+  "team": "pr-previews-example",
   "app": "PreviewsExample-iOS",
   "deploymentKey": "dep_REPLACE_ME"
 }

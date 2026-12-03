@@ -12,7 +12,7 @@ Uses Expo, GitHub Actions and [Codemagic Patch](https://patch.codemagic.io/docs/
    `curl -X POST <server>/v1/teams -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"name":"pr-previews-example"}'`
    Delete the temporary token afterwards.
 2. Create the app: `npx @codemagic/patch-cli@0.12.0 app create --name PreviewsExample-iOS --platform ios --team <team> --server-url <server>`
-3. Fill in `previews.json`. Use the app's **Production** deployment key.
+3. Fill in `previews.json`. Use your team's name and the app's **Production** deployment key.
 4. Make a CI token and save it as the GitHub secret `CODEMAGIC_PATCH_TOKEN`:
    `npx @codemagic/patch-cli@0.12.0 member provision --email ci@example.com --role admin --team <team> --server-url <server>`
 5. Build the app in **Release** mode and put it on your phone: `npm ci && npx expo run:ios --configuration Release --device`
