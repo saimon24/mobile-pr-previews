@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Runs the Patch CLI against the server and app in previews.json.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+conf() { node -p "require('./previews.json').$1"; }
+npx -y @codemagic/patch-cli@0.12.0 "$@" --app "$(conf app)" --server-url "$(conf server)"

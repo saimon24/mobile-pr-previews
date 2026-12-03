@@ -1,0 +1,55 @@
+# Every pull request gets its own Patch deployment and a QR code. Closing it turns the preview off.
+# Never for forks: their code must not run with the Patch token.
+name: PR preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+concurrency:
+  group: pr-preview-${{ github.event.number }}
+permissions:
+  contents: write
+  pull-requests: write
+env:
+  PR: ${{ github.event.number }}
+  DEPLOYMENT: pr-${{ github.event.number }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  publish:
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Publish
+        env:
+          CODEMAGIC_PATCH_TOKEN: ${{ secrets.CODEMAGIC_PATCH_TOKEN }}
+        run: |
+          key() { scripts/patch.sh deployment list --format json | node -p 'JSON.parse(require("fs").readFileSync(0)).deployments.find((d) => d.name === process.env.DEPLOYMENT)?.deployment_key ?? ""'; }
+          KEY="$(key)"
+          if [ -z "$KEY" ]; then scripts/patch.sh deployment create --name "$DEPLOYMENT" > /dev/null; KEY="$(key)"; fi
+          echo "KEY=$KEY" >> "$GITHUB_ENV"
+          scripts/publish.sh "$DEPLOYMENT" "PR $PR"
+      - if: success()
+        run: scripts/comment.sh ready "prpreviews://preview/$KEY"
+      - if: failure()
+        run: scripts/comment.sh failed "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+  # Turned off, not deleted: a deleted deployment would leave phones on the preview.
+  close:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Turn the preview off
+        env:
+          CODEMAGIC_PATCH_TOKEN: ${{ secrets.CODEMAGIC_PATCH_TOKEN }}
+        run: |
+          scripts/patch.sh release list --deployment "$DEPLOYMENT" --format json \
+            | node -p 'JSON.parse(require("fs").readFileSync(0)).releases.filter((r) => r.release.status === "published").map((r) => r.release.release_label).join("\n")' \
+            | while read -r label; do [ -z "$label" ] || scripts/patch.sh release disable --deployment "$DEPLOYMENT" --label "$label" --yes < /dev/null; done
