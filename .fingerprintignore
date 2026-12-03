@@ -1,0 +1,2 @@
+# Not native code, but counted as such by default.
+.gitignore
