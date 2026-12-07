@@ -30,7 +30,7 @@ export default function App() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Hello from main</Text>
+      <Text style={styles.title}>Hello from green</Text>
       <Text testID="running">{running}</Text>
       <Text style={styles.small}>Preview build {process.env.EXPO_PUBLIC_PREVIEW_STAMP ?? 'none'}</Text>
       <Text style={styles.small}>{status}</Text>
@@ -43,7 +43,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  screen: { flex: 1, backgroundColor: '#22c55e', alignItems: 'center', justifyContent: 'center', gap: 12 },
   title: { fontSize: 28, fontWeight: '700' },
   small: { color: '#666' },
   button: { marginTop: 24, backgroundColor: '#111', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
