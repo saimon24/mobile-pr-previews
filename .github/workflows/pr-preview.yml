@@ -1,4 +1,4 @@
-# Every pull request gets its own Patch deployment and a QR code. Closing it turns the preview off.
+# Every pull request gets its own Patch deployment and a QR code. Closing it removes the preview.
 # Never for forks: their code must not run with the Patch token.
 name: PR preview
 on:
@@ -16,7 +16,7 @@ env:
 jobs:
   publish:
     if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
         run: scripts/comment.sh ready "prpreviews://preview/$KEY"
       - if: failure()
         run: scripts/comment.sh failed "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-  # Turned off, not deleted: a deleted deployment would leave phones on the preview.
+  # Removing the deployment also sends phones still on it back to the built-in version.
   close:
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -52,10 +52,11 @@ jobs:
           PREVIEWS_JSON: ${{ vars.PREVIEWS_JSON }}
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Turn the preview off
+      - name: Remove the preview
         env:
           CODEMAGIC_PATCH_TOKEN: ${{ secrets.CODEMAGIC_PATCH_TOKEN }}
+        # A PR whose first publish never started has no deployment.
         run: |
-          scripts/patch.sh release list --deployment "$DEPLOYMENT" --format json \
-            | node -p 'JSON.parse(require("fs").readFileSync(0)).releases.filter((r) => r.release.status === "published").map((r) => r.release.release_label).join("\n")' \
-            | while read -r label; do [ -z "$label" ] || scripts/patch.sh release disable --deployment "$DEPLOYMENT" --label "$label" --yes < /dev/null; done
+          if scripts/patch.sh deployment list --format json | node -e 'process.exit(JSON.parse(require("fs").readFileSync(0)).deployments.some((d) => d.name === process.env.DEPLOYMENT) ? 0 : 1)'; then
+            scripts/patch.sh deployment remove --deployment "$DEPLOYMENT" --yes --non-interactive
+          fi
